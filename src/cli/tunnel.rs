@@ -3,11 +3,23 @@ use clap::{Args, Subcommand};
 #[derive(Subcommand, Debug)]
 pub enum TunnelCommands {
     Add(TunnelAddArgs),
-    List,
+    List(TunnelListArgs),
     Show(TunnelTargetArgs),
     Edit(TunnelEditArgs),
     Delete(TunnelDeleteArgs),
     Run(TunnelRunArgs),
+}
+
+#[derive(Args, Debug, Clone, Default)]
+pub struct TunnelListArgs {
+    #[arg(short = 'n', long)]
+    pub name: Option<String>,
+    #[arg(long)]
+    pub session: Option<String>,
+    #[arg(short = 'g', long)]
+    pub group: Option<String>,
+    #[arg(long, value_enum)]
+    pub kind: Option<TunnelKind>,
 }
 
 #[derive(Args, Debug, Clone)]

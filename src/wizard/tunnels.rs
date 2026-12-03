@@ -128,20 +128,33 @@ pub fn tunnels(service: &AppService) -> Result<(), String> {
             if action == "Add" {
                 return tunnel_form(service, None);
             }
-            let tunnels = service.storage.load_registry()?.tunnels;
+            let registry = service.storage.load_registry()?;
+            let tunnels = &registry.tunnels;
             if action == "List" {
-                return crate::output::json(&tunnels);
+                return crate::output::tunnels(tunnels, &registry.sessions, false);
             }
             if tunnels.is_empty() {
                 println!("No tunnels.");
                 return Ok(());
             }
+            let session_name = |session_id: &str| {
+                registry
+                    .sessions
+                    .iter()
+                    .find(|s| s.id == session_id)
+                    .map(|s| s.name.as_str())
+            };
             let labels: Vec<_> = tunnels
                 .iter()
                 .map(|t| {
                     format!(
-                        "{} | {} | {:?} {}:{}",
-                        t.id, t.name, t.kind, t.bind, t.listen_port
+                        "{} | {} ({}) | {} {}:{}",
+                        t.id,
+                        t.name,
+                        session_name(&t.session_id).unwrap_or(&t.session_id),
+                        t.kind.as_str(),
+                        t.bind,
+                        t.listen_port
                     )
                 })
                 .collect();
@@ -155,7 +168,7 @@ pub fn tunnels(service: &AppService) -> Result<(), String> {
                 .ok_or("Tunnel selection changed")?;
             let tunnel = &tunnels[index];
             match action {
-                "Show" => crate::output::json(tunnel)?,
+                "Show" => crate::output::tunnel(tunnel, session_name(&tunnel.session_id), false)?,
                 "Edit" => tunnel_form(service, Some(tunnel))?,
                 "Delete" => {
                     if deletion("Delete tunnel?")? {

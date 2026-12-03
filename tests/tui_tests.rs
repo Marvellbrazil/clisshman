@@ -386,6 +386,7 @@ fn render_native_forms_confirmation_tunnels_and_small_terminals() {
     state.handle_key(key(KeyCode::Char('t')));
     let (text, _) = rendered(&state, 120, 30);
     assert!(text.contains("database"));
+    assert!(text.contains("Session: alpha (1)"));
     assert!(text.contains("Kind: local"));
     state.handle_key(key(KeyCode::Char('e')));
     let (text, _) = rendered(&state, 120, 30);
