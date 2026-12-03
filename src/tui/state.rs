@@ -1,4 +1,3 @@
-use super::render::kind_label;
 use super::{Form, View};
 use crate::model::{Session, Tunnel};
 
@@ -90,7 +89,7 @@ impl TuiState {
                         t.name,
                         t.session_id,
                         session_name,
-                        kind_label(t.kind)
+                        t.kind.as_str()
                     )
                     .to_lowercase()
                     .contains(&query)

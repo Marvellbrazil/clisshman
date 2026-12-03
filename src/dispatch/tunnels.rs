@@ -1,18 +1,43 @@
 use super::confirm;
-use crate::{cli::TunnelCommands, output, service::AppService};
+use crate::{
+    cli::{ListArgs, TunnelCommands},
+    model::Tunnel,
+    output,
+    service::AppService,
+};
+
+fn print_tunnel(tunnel: &Tunnel, service: &AppService, json: bool) -> Result<(), String> {
+    let session_name = if json {
+        None
+    } else {
+        service.get(&tunnel.session_id, None).ok().map(|s| s.name)
+    };
+    output::tunnel(tunnel, session_name.as_deref(), json)
+}
+
 pub(super) fn tunnels(
     command: TunnelCommands,
     service: &AppService,
     json: bool,
 ) -> Result<i32, String> {
     match command {
-        TunnelCommands::Add(args) => output::json(&service.add_tunnel(args)?)?,
-        TunnelCommands::List => output::json(&service.storage.load_registry()?.tunnels)?,
-        TunnelCommands::Show(args) => output::json(&service.get_tunnel(&args.target)?)?,
-        TunnelCommands::Edit(args) => output::json(&service.edit_tunnel(args)?)?,
+        TunnelCommands::Add(args) => print_tunnel(&service.add_tunnel(args)?, service, json)?,
+        TunnelCommands::List(args) => {
+            let tunnels = service.list_tunnels(&args)?;
+            let sessions = if json {
+                Vec::new()
+            } else {
+                service.list(&ListArgs::default())?
+            };
+            output::tunnels(&tunnels, &sessions, json)?;
+        }
+        TunnelCommands::Show(args) => {
+            print_tunnel(&service.get_tunnel(&args.target)?, service, json)?
+        }
+        TunnelCommands::Edit(args) => print_tunnel(&service.edit_tunnel(args)?, service, json)?,
         TunnelCommands::Delete(args) => {
             if confirm("Delete tunnel?", args.yes, json)? {
-                output::json(&service.delete_tunnel(&args.target)?)?;
+                print_tunnel(&service.delete_tunnel(&args.target)?, service, json)?;
             }
         }
         TunnelCommands::Run(args) => {

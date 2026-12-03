@@ -1,7 +1,19 @@
+use super::resolve_session;
 use crate::{
-    cli::ListArgs,
-    model::{normalize_tags, Registry, Session},
+    cli::{ListArgs, TunnelListArgs},
+    model::{normalize_tags, Registry, Session, Tunnel},
 };
+use std::collections::HashMap;
+
+fn compare_ids(a: &str, b: &str) -> std::cmp::Ordering {
+    match (a.parse::<u64>(), b.parse::<u64>()) {
+        (Ok(a), Ok(b)) => a.cmp(&b),
+        (Ok(_), Err(_)) => std::cmp::Ordering::Less,
+        (Err(_), Ok(_)) => std::cmp::Ordering::Greater,
+        _ => a.cmp(b),
+    }
+}
+
 pub fn filtered(registry: &Registry, filters: &ListArgs) -> Vec<Session> {
     let tags = normalize_tags(&filters.tags);
     let mut sessions: Vec<_> = registry
@@ -40,18 +52,54 @@ pub fn filtered(registry: &Registry, filters: &ListArgs) -> Vec<Session> {
                 .cmp(&a.last_connect_attempt_at)
                 .then_with(|| a.id.cmp(&b.id))
         } else {
-            match (a.id.parse::<u64>(), b.id.parse::<u64>()) {
-                (Ok(a), Ok(b)) => a.cmp(&b),
-                (Ok(_), Err(_)) => std::cmp::Ordering::Less,
-                (Err(_), Ok(_)) => std::cmp::Ordering::Greater,
-                _ => a.id.cmp(&b.id),
-            }
+            compare_ids(&a.id, &b.id)
         }
     });
     if let Some(limit) = filters.limit {
         sessions.truncate(limit as usize);
     }
     sessions
+}
+
+pub fn filtered_tunnels(
+    registry: &Registry,
+    filters: &TunnelListArgs,
+) -> Result<Vec<Tunnel>, String> {
+    let session_id = filters
+        .session
+        .as_deref()
+        .map(|target| {
+            resolve_session(registry, target, filters.group.as_deref()).map(|s| s.id.as_str())
+        })
+        .transpose()?;
+    let groups: HashMap<&str, Option<&str>> = registry
+        .sessions
+        .iter()
+        .map(|s| (s.id.as_str(), s.group.as_deref()))
+        .collect();
+    let mut tunnels: Vec<_> = registry
+        .tunnels
+        .iter()
+        .filter(|t| {
+            session_id.is_none_or(|id| t.session_id == id)
+                && (filters.session.is_some()
+                    || filters.group.as_ref().is_none_or(|g| {
+                        groups
+                            .get(t.session_id.as_str())
+                            .and_then(|group| *group)
+                            .unwrap_or("")
+                            .eq_ignore_ascii_case(g.trim())
+                    }))
+                && filters
+                    .name
+                    .as_ref()
+                    .is_none_or(|v| t.name.to_lowercase().contains(&v.trim().to_lowercase()))
+                && filters.kind.is_none_or(|k| t.kind == k)
+        })
+        .cloned()
+        .collect();
+    tunnels.sort_by(|a, b| compare_ids(&a.id, &b.id));
+    Ok(tunnels)
 }
 
 pub fn fuzzy_score(value: &str, query: &str) -> Option<usize> {

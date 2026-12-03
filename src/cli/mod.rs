@@ -9,7 +9,7 @@ pub use session::{
     AddArgs, DeleteArgs, DuplicateArgs, EditArgs, FavoriteArgs, ListArgs, QuickArgs, ShowArgs,
 };
 pub use tunnel::{
-    TunnelAddArgs, TunnelCommands, TunnelDeleteArgs, TunnelEditArgs, TunnelRunArgs,
+    TunnelAddArgs, TunnelCommands, TunnelDeleteArgs, TunnelEditArgs, TunnelListArgs, TunnelRunArgs,
     TunnelTargetArgs,
 };
 #[derive(Parser, Debug)]

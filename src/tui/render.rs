@@ -1,5 +1,4 @@
 use super::{FormKind, Modal, TuiState, View};
-use crate::model::TunnelKind;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -89,20 +88,33 @@ impl TuiState {
                 let selected = tunnels
                     .iter()
                     .position(|t| Some(&t.id) == self.selected_tunnel_id.as_ref());
-                let details = self.selected_tunnel().map(|t| format!("ID: {}\nName: {}\nSession ID: {}\nKind: {}\nBind: {}\nListen port: {}\nDestination: {}:{}\nPublic bind approved: {}\nCreated: {}\nUpdated: {}",
-                    t.id, t.name, t.session_id, kind_label(t.kind), t.bind, t.listen_port, t.destination_host.as_deref().unwrap_or("-"),
-                    t.destination_port.map(|p| p.to_string()).unwrap_or_else(|| "-".into()), t.allow_public_bind, t.created_at.to_rfc3339(), t.updated_at.to_rfc3339()))
-                    .unwrap_or_else(|| "No tunnel selected. Use arrows to select; a to add.".into());
+                let session_name = |session_id: &str| {
+                    self.sessions
+                        .iter()
+                        .find(|s| s.id == session_id)
+                        .map(|s| s.name.as_str())
+                };
+                let details = self.selected_tunnel().map(|t| {
+                    let session = match session_name(&t.session_id) {
+                        Some(name) => format!("{name} ({})", t.session_id),
+                        None => t.session_id.clone(),
+                    };
+                    format!("ID: {}\nName: {}\nSession: {}\nKind: {}\nBind: {}\nListen port: {}\nDestination: {}:{}\nPublic bind approved: {}\nCreated: {}\nUpdated: {}",
+                        t.id, t.name, session, t.kind.as_str(), t.bind, t.listen_port, t.destination_host.as_deref().unwrap_or("-"),
+                        t.destination_port.map(|p| p.to_string()).unwrap_or_else(|| "-".into()), t.allow_public_bind, t.created_at.to_rfc3339(), t.updated_at.to_rfc3339())
+                })
+                .unwrap_or_else(|| "No tunnel selected. Use arrows to select; a to add.".into());
                 (
                     tunnels
                         .iter()
                         .map(|t| {
                             ListItem::new(display(&format!(
-                                "{} [{}] {}:{}",
+                                "{} [{}] {}:{} ({})",
                                 t.name,
-                                kind_label(t.kind),
+                                t.kind.as_str(),
                                 t.bind,
-                                t.listen_port
+                                t.listen_port,
+                                session_name(&t.session_id).unwrap_or(&t.session_id)
                             )))
                         })
                         .collect(),
@@ -225,13 +237,6 @@ impl TuiState {
     }
 }
 
-pub(super) fn kind_label(kind: TunnelKind) -> &'static str {
-    match kind {
-        TunnelKind::Local => "local",
-        TunnelKind::Remote => "remote",
-        TunnelKind::Dynamic => "dynamic",
-    }
-}
 fn display(text: &str) -> String {
     text.chars()
         .filter(|c| !c.is_control() || *c == '\n')

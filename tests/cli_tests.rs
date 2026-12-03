@@ -190,3 +190,72 @@ fn read_only_commands_do_not_create_storage() {
     }
     assert!(!dir.exists());
 }
+
+#[test]
+fn readable_session_and_tunnel_tables_preserve_json_mode() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(run(
+        dir.path(),
+        &[
+            "add",
+            "-H",
+            "prod.internal",
+            "-u",
+            "deploy",
+            "-p",
+            "2222",
+            "-n",
+            "web-prod",
+            "-g",
+            "production",
+        ]
+    )
+    .status
+    .success());
+    assert!(run(
+        dir.path(),
+        &[
+            "tunnel",
+            "add",
+            "--name",
+            "database",
+            "--session",
+            "web-prod",
+            "--kind",
+            "local",
+            "--listen-port",
+            "15432",
+            "--destination-host",
+            "db.internal",
+            "--destination-port",
+            "5432",
+        ]
+    )
+    .status
+    .success());
+
+    let sessions_out = run(dir.path(), &["list"]);
+    assert!(sessions_out.status.success());
+    let sessions_text = String::from_utf8_lossy(&sessions_out.stdout);
+    assert!(sessions_text.contains("deploy@prod.internal:2222"));
+    assert!(!sessions_text.contains("Created At"));
+
+    let tunnels_out = run(dir.path(), &["tunnel", "list", "--session", "web-prod"]);
+    assert!(tunnels_out.status.success());
+    let tunnels_text = String::from_utf8_lossy(&tunnels_out.stdout);
+    assert!(tunnels_text.contains("database"));
+    assert!(tunnels_text.contains("web-prod"));
+    assert!(tunnels_text.contains("127.0.0.1:15432"));
+    assert!(tunnels_text.contains("db.internal:5432"));
+    assert!(!tunnels_text.trim_start().starts_with('['));
+
+    let tunnel_show = run(dir.path(), &["tunnel", "show", "database"]);
+    assert!(tunnel_show.status.success());
+    let show_text = String::from_utf8_lossy(&tunnel_show.stdout);
+    assert!(show_text.contains("Session: web-prod (1)"));
+
+    let tunnels_json = run(dir.path(), &["tunnel", "list", "--json"]);
+    assert!(tunnels_json.status.success());
+    let parsed: serde_json::Value = serde_json::from_slice(&tunnels_json.stdout).unwrap();
+    assert_eq!(parsed.as_array().unwrap().len(), 1);
+}

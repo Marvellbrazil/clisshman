@@ -1,6 +1,6 @@
 use super::{resolve_session, AppService};
 use crate::{
-    cli::{TunnelAddArgs, TunnelEditArgs},
+    cli::{TunnelAddArgs, TunnelEditArgs, TunnelListArgs},
     model::{generate_id, Tunnel, TunnelKind},
     validation,
 };
@@ -82,6 +82,9 @@ impl AppService {
             validation::tunnel(t)?;
             Ok(t.clone())
         })
+    }
+    pub fn list_tunnels(&self, filters: &TunnelListArgs) -> Result<Vec<Tunnel>, String> {
+        crate::selection::filtered_tunnels(&self.storage.load_registry()?, filters)
     }
     pub fn get_tunnel(&self, target: &str) -> Result<Tunnel, String> {
         let registry = self.storage.load_registry()?;

@@ -1,4 +1,3 @@
-use super::render::kind_label;
 use super::FormKind;
 use crate::cli::{AddArgs, DuplicateArgs, EditArgs, TunnelAddArgs};
 use crate::model::{Session, Tunnel, TunnelKind};
@@ -85,7 +84,7 @@ impl Form {
                 (
                     "Kind (local/remote/dynamic)",
                     tunnel
-                        .map(|t| kind_label(t.kind).to_owned())
+                        .map(|t| t.kind.as_str().to_owned())
                         .unwrap_or_else(|| "local".into()),
                 ),
                 (
