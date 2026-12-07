@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0](https://github.com/Marvellbrazil/clisshman/compare/v0.1.1...v0.2.0) (2026-12-07)
+
+
+### Features
+
+* **output:** readable session/tunnel tables and tunnel list filtering ([7f82101](https://github.com/Marvellbrazil/clisshman/commit/7f821019b7775394a4c962b4140e43689647b229))
+* **output:** readable session/tunnel tables and tunnel list filtering ([fb77d25](https://github.com/Marvellbrazil/clisshman/commit/fb77d254df89e372c287843e29c349202761c419))
+
+
+### Bug Fixes
+
+* **connect:** improve SSH/TCP error reporting and Windows tilde expansion ([2c09652](https://github.com/Marvellbrazil/clisshman/commit/2c096522e9fd12a57258389ae8efac7c057c9831))
+* **tui:** use configured ping timeout and reload config ([338f4cf](https://github.com/Marvellbrazil/clisshman/commit/338f4cfa124261d164a42b70b591c3ecabc03cad))
+
 ## [Unreleased]
 
 ### Fixed
