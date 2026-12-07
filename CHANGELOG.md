@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+* SSH runner: Report `"Unable to start SSH: ssh was not found in PATH"` in `execute_returning` when `ssh` is missing, and expand `~\` home prefixes for Windows identity files.
+* TCP ping: Distinguish `ConnectionRefused` and unreachable network/host errors instead of returning a generic failure message.
+* TUI: Use the configured `ping_timeout_seconds`, display specific ping failure messages, and refresh `AppConfig` on `TuiApp::reload()`.
+
 ## [0.1.1] - 2026-10-31
 
 ### Added
