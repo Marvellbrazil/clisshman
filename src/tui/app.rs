@@ -35,6 +35,8 @@ impl TuiApp {
     }
     pub fn reload(&mut self) -> Result<(), String> {
         let registry = self.storage.load_registry()?;
+        let config = self.storage.load_config()?;
+        self.state.default_port = config.default_port;
         self.state
             .replace_items(registry.sessions, registry.tunnels);
         Ok(())
@@ -149,7 +151,7 @@ impl TuiApp {
         self.state.status = format!("Pinging session {id}...");
         self.ping = Some(receiver);
         std::thread::spawn(move || {
-            let result = service.ping(&id, false, Some(2));
+            let result = service.ping(&id, false, None);
             let _ = sender.send((id, result));
         });
     }
@@ -170,7 +172,7 @@ impl TuiApp {
                     "Ping {id}: OK ({} ms)",
                     result.latency_ms.unwrap_or_default()
                 ),
-                Ok(_) => format!("Ping {id}: unreachable"),
+                Ok(result) => format!("Ping {id}: {}", result.message),
                 Err(_) => format!("Ping {id}: unable to check connection"),
             };
         }

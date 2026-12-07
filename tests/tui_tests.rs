@@ -420,3 +420,20 @@ fn ping_runs_off_the_ui_thread_and_remains_responsive() {
     let mut terminal = Terminal::new(TestBackend::new(100, 24)).unwrap();
     terminal.draw(|frame| app.render(frame)).unwrap();
 }
+
+#[test]
+fn reload_refreshes_default_port_from_config() {
+    let dir = tempdir().unwrap();
+    let storage = StorageManager::with_dir(dir.path().to_path_buf()).unwrap();
+    let mut app = TuiApp::new(AppService::new(storage.clone()), storage.clone()).unwrap();
+    storage
+        .update_config(|config| {
+            config.default_port = 2222;
+            Ok(())
+        })
+        .unwrap();
+    app.reload().unwrap();
+    app.handle_key(key(KeyCode::Char('a')));
+    let (text, _) = rendered(&app.state, 100, 24);
+    assert!(text.contains("2222"));
+}
