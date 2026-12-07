@@ -108,6 +108,17 @@ fn test_home_identity_suffix_remains_literal() {
 }
 
 #[test]
+fn test_windows_home_identity_expands() {
+    let mut session = session();
+    session.identity_file = Some("~\\.ssh\\id_ed25519".to_string());
+    let args = SshConnection::build_args(&session, &[]);
+    let home = directories::BaseDirs::new().expect("home directory");
+    let mut expected = home.home_dir().as_os_str().to_os_string();
+    expected.push("\\.ssh\\id_ed25519");
+    assert_eq!(args[3], expected.to_string_lossy());
+}
+
+#[test]
 fn test_ping_tcp_local_listener() {
     let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind local listener");
     let port = listener.local_addr().expect("listener address").port();
@@ -153,7 +164,7 @@ fn test_ping_tcp_unreachable() {
     assert!(result.latency_ms.is_none());
     assert!(matches!(
         result.message.as_str(),
-        "TCP connection failed" | "TCP connection timed out"
+        "TCP connection refused" | "TCP connection failed" | "TCP connection timed out"
     ));
 }
 
@@ -231,6 +242,13 @@ fn test_returning_runner_reports_spawn_error() {
 #[cfg(unix)]
 #[test]
 fn test_returning_runner_probe() {
+    if std::env::var_os("CLISSHMAN_TEST_SSH_MISSING").is_some() {
+        assert_eq!(
+            SshConnection::execute_returning(&session(), &[]),
+            Err("Unable to start SSH: ssh was not found in PATH".to_string())
+        );
+        return;
+    }
     let expected = match std::env::var("CLISSHMAN_TEST_SSH_EXIT") {
         Ok(expected) => expected.parse::<i32>().expect("expected exit code"),
         Err(_) => return,
@@ -242,6 +260,26 @@ fn test_returning_runner_probe() {
     if let Ok(marker) = std::env::var("CLISSHMAN_TEST_SSH_MARKER") {
         assert!(std::path::Path::new(&marker).is_file());
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn test_returning_runner_reports_missing_ssh_in_path() {
+    use std::process::Command;
+
+    let empty_dir = tempfile::tempdir().expect("empty PATH directory");
+    let output = Command::new(std::env::current_exe().expect("current test executable"))
+        .args(["--exact", "test_returning_runner_probe", "--nocapture"])
+        .env("PATH", empty_dir.path())
+        .env("CLISSHMAN_TEST_SSH_MISSING", "1")
+        .output()
+        .expect("run isolated missing-ssh probe");
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 #[cfg(unix)]

@@ -21,7 +21,7 @@ impl SshConnection {
         if let Some(identity) = &session.identity_file {
             let expanded = identity
                 .strip_prefix('~')
-                .filter(|suffix| suffix.starts_with('/'))
+                .filter(|suffix| suffix.starts_with('/') || suffix.starts_with('\\'))
                 .and_then(|suffix| {
                     BaseDirs::new().map(|dirs| {
                         let mut path = dirs.home_dir().as_os_str().to_os_string();
@@ -44,6 +44,14 @@ impl SshConnection {
         args
     }
 
+    fn start_error(error: std::io::Error) -> String {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            "Unable to start SSH: ssh was not found in PATH".to_string()
+        } else {
+            "Unable to start SSH".to_string()
+        }
+    }
+
     pub fn execute(session: &Session, passthrough: &[String]) -> Result<i32, String> {
         #[cfg(unix)]
         {
@@ -51,11 +59,7 @@ impl SshConnection {
             let error = Command::new("ssh")
                 .args(Self::native_args(session, passthrough))
                 .exec();
-            Err(if error.kind() == std::io::ErrorKind::NotFound {
-                "Unable to start SSH: ssh was not found in PATH".to_string()
-            } else {
-                "Unable to start SSH".to_string()
-            })
+            Err(Self::start_error(error))
         }
 
         #[cfg(not(unix))]
@@ -71,7 +75,7 @@ impl SshConnection {
             .stdout(Stdio::inherit())
             .stderr(Stdio::inherit())
             .spawn()
-            .map_err(|_| "Unable to start SSH".to_string())?
+            .map_err(Self::start_error)?
             .wait()
             .map_err(|_| "Unable to wait for SSH".to_string())?;
 

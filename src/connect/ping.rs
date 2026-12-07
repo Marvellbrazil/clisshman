@@ -72,14 +72,24 @@ impl PingService {
                     result.message = format!("TCP connection established in {duration}ms");
                     break;
                 }
-                Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
-                    result.message = "TCP connection timed out".to_string();
+                Err(error) => {
+                    result.message = Self::tcp_error_message(error.kind()).to_string();
                 }
-                Err(_) => {}
             }
         }
 
         result
+    }
+
+    fn tcp_error_message(kind: std::io::ErrorKind) -> &'static str {
+        match kind {
+            std::io::ErrorKind::TimedOut => "TCP connection timed out",
+            std::io::ErrorKind::ConnectionRefused => "TCP connection refused",
+            std::io::ErrorKind::NetworkUnreachable | std::io::ErrorKind::HostUnreachable => {
+                "TCP host unreachable"
+            }
+            _ => "TCP connection failed",
+        }
     }
 
     pub fn build_icmp_args(
